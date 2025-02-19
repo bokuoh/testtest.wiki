@@ -75,6 +75,50 @@ def add_footer_to_slide(slide, filename: str):
     except Exception as e:
         logging.warning(f"Failed to add footer: {str(e)}")
 
+def add_section_slide(presentation, directory_name: str):
+    """
+    ディレクトリ名を表示するセクションスライドを追加します。
+    
+    Args:
+        presentation: PowerPointプレゼンテーションオブジェクト
+        directory_name (str): 表示するディレクトリ名
+    """
+    try:
+        # 白紙のスライドを追加（レイアウト11 = 白紙）
+        slide = presentation.Slides.Add(
+            presentation.Slides.Count + 1,  # インデックス
+            12  # レイアウトタイプ（11 = 白紙）
+        )
+        
+        # スライドのサイズを取得
+        slide_width = presentation.PageSetup.SlideWidth
+        slide_height = presentation.PageSetup.SlideHeight
+        
+        # 中央に大きなテキストボックスを追加
+        text_box = slide.Shapes.AddTextbox(
+            Orientation=1,  # msoTextOrientationHorizontal
+            Left=(slide_width - 600) / 2,  # スライドの中央に配置
+            Top=(slide_height - 100) / 2,  # スライドの中央に配置
+            Width=600,
+            Height=100
+        )
+        
+        # テキストを設定
+        text_frame = text_box.TextFrame
+        text_frame.TextRange.Text = f"Section: {directory_name}"
+        text_frame.TextRange.Font.Size = 40
+        text_frame.TextRange.Font.Name = "Arial"
+        text_frame.TextRange.Font.Bold = -1  # True
+        
+        # テキストを中央揃え
+        text_frame.TextRange.ParagraphFormat.Alignment = 2  # Center
+        # 垂直方向も中央揃え
+        text_frame.VerticalAnchor = 3  # msoAnchorMiddle
+        
+        logging.info(f"Added section slide for directory: {directory_name}")
+    except Exception as e:
+        logging.warning(f"Failed to add section slide: {str(e)}")
+
 def merge_presentations_from_list(file_list_path: str, output_path: str):
     """
     テキストファイルに記載されたPowerPointファイルを1つにマージします。
@@ -99,6 +143,9 @@ def merge_presentations_from_list(file_list_path: str, output_path: str):
         total_files = len(file_paths)
         logging.info(f"Found {total_files} PowerPoint files to process")
         
+        # 前のディレクトリパスを保持する変数
+        previous_dir = None
+        
         # 各ファイルを処理
         for i, file_path in enumerate(file_paths, 1):
             if not file_path.lower().endswith('.pptx'):
@@ -112,6 +159,15 @@ def merge_presentations_from_list(file_list_path: str, output_path: str):
             if os.path.abspath(file_path) == os.path.abspath(output_path):
                 logging.warning(f"Skipping output file: {file_path}")
                 continue
+            
+            # 現在のディレクトリパスを取得
+            current_dir = os.path.dirname(os.path.abspath(file_path))
+            
+            # ディレクトリが変わった場合、セクションスライドを追加
+            if current_dir != previous_dir:
+                dir_name = os.path.basename(current_dir) or current_dir
+                add_section_slide(merged_pptx, dir_name)
+                previous_dir = current_dir
             
             current_size = get_file_size_mb(file_path)
             logging.info(f"Processing {i}/{total_files}: {file_path} (Size: {current_size:.2f} MB)")
@@ -189,4 +245,3 @@ if __name__ == "__main__":
     
     setup_logging()
     merge_presentations_from_list(args.file_list, args.output)
-</code></pre>
