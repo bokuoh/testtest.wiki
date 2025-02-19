@@ -1,3 +1,4 @@
+`
 import win32com.client
 import os
 import logging
@@ -243,3 +244,4 @@ if __name__ == "__main__":
     
     setup_logging()
     merge_presentations_from_list(args.file_list, args.output)
+`
